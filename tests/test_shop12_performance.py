@@ -27,7 +27,6 @@ from test_sealed_catalog import e1 as e1
 from pokemon_hunter.beta import discovery, discovery_listing, read_diagnostics
 
 
-@pytest.mark.no_cover
 @pytest.mark.parametrize("count,copies", [(33083, 5000), (66166, 10000)])
 def test_shopping_scale(cx, monkeypatch, count, copies):
     from pokemon_hunter.beta import navigation

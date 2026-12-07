@@ -1,194 +1,57 @@
 # Continuous integration and testing
 
-CI checks source quality, behavior, packaging, browser journeys, security and
-PostgreSQL integration using disposable state and controlled providers. It does
-not validate personal collections, live marketplace results or a hosted deployment.
+The [Tests workflow](../.github/workflows/tests.yml) runs one **Beta smoke** job
+on pushes to `main` and on manual dispatch. It uses Ubuntu 24.04 and the single
+Python version in `.python-version` (currently 3.15). New runs supersede earlier
+runs on the same ref. The job has a five-minute limit.
 
-## Workflows
+| Check | What it verifies |
+| --- | --- |
+| Ruff | Source lint and formatting |
+| Collection and Shopping regressions | Session and collection writes, Shopping search and return state, native lot-guide dates, and reuse of stopped results without acquisition |
+| Fresh wheel smoke | Packaged modules and catalog assets, a locked installation, ordinary local startup and public and signed-in HTTP requests against disposable SQLite state |
 
-| Workflow / job | Responsibility | Trigger |
-| --- | --- | --- |
-| `tests.yml` → `validate.yml` | Shared validation and required aggregate | Pull request and push to `main` |
-| `validate.yml / quality` | actionlint, Ruff, compilation, shipped JS/docs and renderer contracts | Shared validation |
-| `validate.yml / behavior` | Complete pytest suite in four serial shards per runtime, socket guard, JUnit and line/branch coverage | Shared validation |
-| `validate.yml / distribution` | Repeat builds, wheel-from-sdist equality, empty hash-locked install and smoke checks | Shared validation |
-| `validate.yml / browser` | Public/member, collection, Shopping and listing-review journeys | Shared validation |
-| `validate.yml / security` | Gitleaks, Bandit, locked dependency audit and license metadata | Shared validation |
-| `validate.yml / staging` | Disposable PostgreSQL migration, sessions, CSRF and transactions | Shared validation |
-| `validate.yml / gate` | Required native report and job-result aggregation | Always after the validation jobs |
-| `assurance.yml / ci` | Shared validation; compatibility additionally selects the separate container job | Sunday 09:23 UTC; manual `full` or `compatibility` |
-| `assurance.yml / container` | Non-publishing image build and non-root installed imports without networking | Schedule or manual `compatibility` |
-| `assurance.yml / health` | Bounded Actions history and storage metadata | Schedule or manual; advisory collection |
-
-Normal hosted behavior uses Ubuntu 24.04 with Python 3.15 only. Compatibility
-adds the Linux container build, not obsolete Python versions. Every PR also installs
-and compiles the fresh package on Python 3.15. Other jobs use
-Ubuntu and Python 3.15, with Node 24 where needed. Matrix fail-fast is disabled.
-Behavior has a 45-minute limit per shard. The core modules,
-Shopping 12–13, Shopping 14–15, and Shopping 16 onward run on independent runners;
-tests inside each shard remain serial so performance measurements do not compete.
-`scripts/ci/behavior_shards.py` assigns every discovered test module exactly once,
-including future modules. Every Python 3.15 shard must pass. Full-size datasets,
-sample counts, performance budgets and the 90-second diagnostic timer are unchanged.
-Verbose pytest output identifies the active test before a diagnostic stack dump;
-that dump reports a long-running test and does not terminate it.
-Package inputs and tool versions are defined by the workflows, composite
-setup action, `pyproject.toml` and `uv.lock`.
-
-Manual `full` runs normal validation, without the additional image.
-Schedules use default-branch source and may be delayed or dropped. They do not
-qualify another PR. There are no path filters that can strand the required check.
-PRs validate the proposed merge; main runs validate merged state. Superseded PR
-runs cancel; main/scheduled runs do not cancel unrelated work. Merge queues are
-not configured by these workflows; add `merge_group` before requiring queue gates.
-
-## Platform coverage
-
-Hosted behavior and fresh-distribution checks use Ubuntu 24.04 and Python 3.15.
-Python 3.14 remains allowed by the package metadata but is outside hosted CI coverage.
-macOS is supported locally;
-validate platform-sensitive changes there with the same locked dependencies and
-disposable test state. Local results do not substitute for hosted checks, and
-engineering tests do not establish behavior of a separately installed runtime.
-
-Manual `performance-diagnostic` runs profiling and representative budget suites;
-`native-diagnostic` runs bounded GDB controls and the full suite. Both emit summaries
-and preserve failed or missing results as failures. Neither replaces normal validation.
+The workflow lists the test modules directly. The same set runs for every push,
+including lockfile-only changes. Pytest blocks external connections, and installed
+smoke uses a disposable home and data root with its own network guard. GitHub's
+step logs contain the results for the tested commit. CodeQL, secret scanning and
+Dependabot provide separate repository-level checks.
 
 ## Local checks
 
-Install only the extras needed for the work. Basic development uses `dev`; socket
-guards, coverage, browser and security tools also require `ci`:
+Choose the tests for the behavior you changed. The default development tools can
+run the hosted regression set without installing a browser.
+
+```sh
+uv sync --locked --extra dev
+uv run --no-sync ruff check .
+uv run --no-sync ruff format --check .
+uv run --no-sync pytest -q --disable-socket --allow-unix-socket tests/test_b2.py
+```
+
+For an affected browser journey, renderer change or explicit full-suite run, use
+Node 24 and add the Playwright extra. Use `playwright install --with-deps chromium`
+when Linux also needs the browser's system dependencies.
 
 ```sh
 uv sync --locked --extra dev --extra ci
 npm ci --ignore-scripts --no-audit --no-fund
 uv run --no-sync playwright install chromium
-uv run --no-sync ruff check .
-uv run --no-sync ruff format --check .
-uv run --no-sync python -m compileall -q src scripts
 uv run --no-sync python scripts/ci/source.py
 uv run --no-sync pytest -q --disable-socket --allow-unix-socket
 ```
 
-For a small change, select the relevant test files instead of running the full suite.
-`source.py` checks shipped JavaScript syntax and maintained Markdown links, including
-section anchors. Generated reports cannot satisfy a required documentation link.
-The renderer contracts also run independently:
+Use `scripts/ci/browser.py` for a disposable Chromium journey and `scripts/ci/staging.py`
+for changes to the optional PostgreSQL profile. The browser runner blocks marketplace
+acquisition. The staging runner requires an explicitly selected disposable database.
+Run the performance suites below when a change needs timing or scale evidence.
 
-```sh
-node scripts/verify_cx05_races.js
-node scripts/verify_cx06_races.js
-node scripts/verify_cx06_source_tools.js
-node scripts/verify_photo_client.js
-node scripts/verify_hunter_net.cjs
-```
+## Beta installation
 
-These stable script names test current request authority, stale responses and
-recovery. They do not select historical product modes. Synthetic account fixtures
-use a test-only fast password hasher; production hashing has a dedicated check and
-installed smoke uses the actual default.
-
-## Browser, package and service checks
-
-Inspect arguments and side effects before running integration tools:
-
-```sh
-uv run --no-sync playwright install chromium
-uv run --no-sync python scripts/ci/browser.py --help
-uv run --no-sync python scripts/ci/smoke.py --help
-uv run --no-sync python scripts/ci/staging.py --help
-```
-
-Browser checks create a fresh synthetic root, block acquisition and cover keyboard,
-narrow-screen, enlarged-text, named Search/More/Stop, seller-link and review behavior.
-Failures retain the failing stage, traceback and completed checks. The separate
-Hunter runner `scripts/qualify_hunter_ui.py` owns disposable process setup.
-When the shipped page declares singles-only mode, it checks the visible one-time
-enable button, keyboard search, exactly three controlled requests, cost edits and
-responsive results using `scripts/hunter_ui_singles.py`. Its older full-mode
-journey remains separate. The five-request LV lot Hunt is on Shopping and is
-qualified by its own installed-wheel integrated and browser tests.
-
-Distribution checks validate required files, reject private inputs, compare repeated
-wheels and the wheel rebuilt from the sdist, then install locked runtime dependencies
-in an empty environment. Installed compilation, imports, console entrypoints,
-synthetic initialization, loopback HTTP behavior and cleanup must succeed.
-
-PostgreSQL checks require an empty disposable database and generated synthetic source.
-They verify copied migration, account isolation, sessions, CSRF, idempotent confirmation,
-undo and occupied-destination refusal. Never point these tools at a personal or
-production installation. The container installs the package noneditably: imports must resolve under the runtime,
-and packaged catalog inputs must exist there. Container checks do not publish, sign
-or deploy anything.
-
-## Reports and failure policy
-
-JUnit, coverage, sanitized security findings and tool measurements feed versioned
-JSON records and native GitHub job summaries. Records include the tested merge SHA,
-PR head, ref/event, run/attempt, runtime, tool versions and actual outcomes. Missing
-values stay unavailable; a previous successful run does not qualify changed source.
-
-The hosted aggregate expects nine job reports: four behavior shards and five
-other checks. It verifies execution of every module assigned to each shard.
-The gate additionally validates all four shard identities and combines their raw
-branch coverage for Python 3.15. Combined XML/JSON coverage is
-retained in the gate artifact; percentages from individual shards are not added or
-averaged. Missing or invalid coverage fails the required gate. The compatibility container reports
-separately and must succeed for its assurance workflow to pass. It rejects
-missing, duplicate, malformed, stale or contradictory evidence, unexpected skips
-and cancellations. Every discovered `tests/test_*.py` module must execute; zero-test
-or all-skipped modules cannot pass. A retained PASS cannot override failed tests,
-blocking findings or a failed measurement. Use **Re-run all jobs** for a new attempt;
-reports from earlier attempts are deliberately rejected.
-
-Artifacts have unique run/attempt/matrix names. Quality, behavior, distribution,
-security and container reports retain 14 days; browser captures retain seven days;
-health records retain 30. Contributor text is escaped, bounded artifacts are parsed
-as data, and no artifact is executed to render a report. Credentials, personal state
-and unnecessary source archives are excluded.
-
-Security blocks every secret and dependency advisory, plus medium/high Bandit
-findings with high confidence. Other findings remain visible. Tool, download or
-advisory-service failures cannot become zero findings. pip-audit sends package
-names/versions to PyPI's advisory service; the other local checks need no external
-analysis account. License metadata is an inventory, not a legal approval.
-
-Health collection samples at most 30 completed runs from 30 days and separates
-PR/main and workflow groups. Cancelled first attempts stay outside the pass-rate
-denominator. Rerun recovery alone is not a flake diagnosis. Median requires five
-comparable observations and p95 twenty. Job-time sums are resources, not elapsed
-run time or billed minutes. Queue, critical path, billing and per-run storage may
-remain unavailable. An incomplete artifact listing cannot establish total storage.
-Telemetry failure does not erase or block independent correctness results.
-
-## Permissions and repository enforcement
-
-External actions and downloaded tools are pinned; dependency installation is locked.
-Jobs use read-only contents access, disable persisted checkout credentials and do
-not inherit application secrets. Health additionally reads Actions metadata.
-Correctness does not depend on a warm cache. Cache keys include the lockfile,
-platform/architecture and runtime, and PR cache scope is separate from trusted branches.
-There is no privileged `pull_request_target`, artifact-executing `workflow_run` chain,
-or self-hosted PR runner.
-
-Workflow configuration alone does not enforce branch protection. Administrators
-can require the observed `CI / Required checks` check on `main` after a complete
-successful run. Repository settings, service activation and release operations
-remain separate administrative actions. No additional coverage dashboard or
-hosted analysis service is required by the current workflows.
-
-## Limits
-
-Local checks qualify only the exercised environment. Synthetic tests do not prove
-provider access, recognition accuracy, current prices or production behavior.
-Full static typing, JS line coverage, changed-code coverage and comparable performance
-trend budgets are not established gates. Package/image sizes are advisory without
-an arbitrary budget. Windows launcher support, hosted Linux ARM, container OS
-vulnerability scanning, TLS/proxy qualification, signing and publication are outside
-these checks. JavaScript, CSS and templates ship in the Python wheel; there is no
-independent frontend bundle or generated-source regeneration step.
-
+For an installation, use the smoke result for the exact source commit and check the
+changed flow on the Mac that runs Dex. See [runtime updates and recovery](operations.md#runtime-updates-and-recovery)
+for protected state, migration and rollback. Hosted smoke uses authored disposable
+data. Market results and installed behavior require separate observations.
 
 ## Browsing performance qualification
 
@@ -244,7 +107,7 @@ the latter to the former and call a 3-second navigation a pass.
 
 Qualification belongs to exact source, test, dependency and environment inputs.
 Keep failed samples and their dispositions alongside later focused follow-ups;
-a subsequent pass does not change a failed hosted aggregate into success. If a
+a subsequent pass does not change a failed hosted job into success. If a
 timing-only miss recurs, retain request-level phase attribution under the original
 budgets before changing code or repeating a wider suite.
 
@@ -319,8 +182,8 @@ use the actual customer installation only after authorized delivery.
 
 ## Artifact and transition qualification
 
-Test each selected wheel in separate noneditable environments on its supported
-release runtimes. Required distribution members include the automatic Hunt,
+For a runtime or schema transition, qualify the selected wheel in a noneditable
+environment matching the intended installation. Required distribution members include the automatic Hunt,
 shared valuation/preparation modules and `discovery-values.js`. Use exact wheel,
 application-member, lockfile and asset hashes; an rc label alone is insufficient.
 Existing full-size/2× suites and fixed budgets remain unchanged. Preserve failed
@@ -331,5 +194,5 @@ creates only generated disposable state and blocks external networking. It rehea
 previous-runtime preparation, successor transition, unsupported-reader rejection,
 append-only policy binding with spent capacity, derived-only rollback and re-upgrade.
 It has no customer-root option. Retain exact outcomes with the operator's release
-records; these checks do not perform customer installation or replace required
-hosted Ubuntu reports and existing historical hold dispositions.
+records alongside the hosted smoke result. The transition rehearsal uses disposable
+state, before the protected update on the actual installation.

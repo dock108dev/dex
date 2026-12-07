@@ -22,7 +22,6 @@ from test_shop17_journey import snapshot as snapshot
 from pokemon_hunter.beta import collection, price_snapshot_contract, price_snapshots
 
 
-@pytest.mark.no_cover
 @pytest.mark.parametrize("printings,observations", [(33083, 7653), (66166, 15306)])
 def test_private_snapshot_read_cost(cx, printings, observations):
     (cx["root"] / "SYNTHETIC_ONLY").touch()

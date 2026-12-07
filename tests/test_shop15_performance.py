@@ -141,7 +141,6 @@ def prepare_review(page, pid, run_id, handle, condition):
     expect(page.locator("#check-compare")).to_be_enabled()
 
 
-@pytest.mark.no_cover
 @pytest.mark.parametrize("count,copies", [(33083, 5000), (66166, 10000)])
 @pytest.mark.parametrize("action", ["compare", "return"])
 def test_assessment_action_to_usable(cx, count, copies, action):

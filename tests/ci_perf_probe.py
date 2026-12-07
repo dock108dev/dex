@@ -24,7 +24,7 @@ from test_migration import snapshot as snapshot
 from test_sealed_catalog import e1 as e1
 
 OUTPUT = Path("reports/ci/perf-diagnostic")
-pytestmark = [pytest.mark.no_cover, pytest.mark.allow_hosts(["127.0.0.1"])]
+pytestmark = pytest.mark.allow_hosts(["127.0.0.1"])
 
 
 def identity():

@@ -76,7 +76,6 @@ def p95(values):
     return sorted(values)[math.ceil(len(values) * 0.95) - 1]
 
 
-@pytest.mark.no_cover
 @pytest.mark.parametrize("count,copies", [(33083, 5000), (66166, 10000)])
 def test_scale(cx, count, copies):
     declarations_migrate(cx)

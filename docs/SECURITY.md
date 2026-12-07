@@ -167,8 +167,10 @@ concurrent-write and failure-injection tests.
 ## Dependency maintenance
 
 `uv.lock` pins Python dependencies. `pyproject.toml` retains advisory floors for
-certifi, filelock and OpenTelemetry, and requires Pillow 13 or later. CI uses
-Bandit, pip-audit and Gitleaks with the [documented blocking policy](CI.md#reports-and-failure-policy).
+certifi, filelock and OpenTelemetry, and requires Pillow 13 or later. GitHub runs
+CodeQL and secret scanning with push protection. Dependabot handles dependency
+alerts and security updates. [The beta smoke job](CI.md) exercises the locked
+application and package on the hosted runner.
 A clean checkout audit does not update an installed environment: use the runtime
 update procedure and audit the selected runtime separately. Keep credentials and
 private reports outside Git.

@@ -2,7 +2,6 @@
 
 from time import perf_counter
 
-import pytest
 from perf04_helpers import prepare_reads
 from test_account_read_performance import ownership
 from test_b1 import env as env
@@ -15,7 +14,6 @@ from test_migration import snapshot as snapshot
 from test_sealed_catalog import e1 as e1
 
 
-@pytest.mark.no_cover
 def test_matched_finished_hunt_catalog_queries(cx):
     from pokemon_hunter.beta import shopping_index, store
 

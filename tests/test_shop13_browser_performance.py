@@ -26,7 +26,6 @@ from test_sealed_catalog import e1 as e1
 pytestmark = pytest.mark.allow_hosts(["127.0.0.1"])
 
 
-@pytest.mark.no_cover
 @pytest.mark.parametrize("frozen", [False, True])
 @pytest.mark.parametrize("count,copies", [(33083, 5000), (66166, 10000)])
 def test_collection_intent_action_to_usable(cx, count, copies, frozen):

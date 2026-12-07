@@ -535,7 +535,6 @@ def test_corrected_benchmark_is_visible_when_strict_ceiling_is_unavailable(brows
     assert not errors
 
 
-@pytest.mark.no_cover
 def test_forty_summary_two_assessment_local_filter_budget(ui):
     import json
     import math

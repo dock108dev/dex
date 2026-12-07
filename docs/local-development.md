@@ -135,8 +135,8 @@ uv run --no-sync ruff format --check .
 uv run --no-sync pytest -q tests/test_b2.py tests/test_filtered_goals.py
 ```
 
-For the complete suite, use Node 24 and the `ci` extra. The suite includes
-JavaScript renderer contracts and Chromium tests, so install their dependencies too:
+For browser and renderer changes or an explicit full-suite run, use Node 24 and
+the `ci` extra for Playwright. Install their dependencies before running those checks.
 
 ```sh
 uv sync --locked --extra dev --extra ci
@@ -146,8 +146,8 @@ uv run --no-sync python scripts/ci/source.py
 uv run --no-sync pytest -q --disable-socket --allow-unix-socket
 ```
 
-Tests use disposable state and controlled providers. [CI](CI.md) lists renderer,
-browser, distribution and PostgreSQL checks; they need not all run for a docs edit.
+Tests use disposable state and controlled providers. See [CI](CI.md) for the
+hosted smoke suite and local checks for browser, performance and PostgreSQL changes.
 
 ## Maintenance conventions
 

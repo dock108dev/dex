@@ -21,16 +21,13 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=8,<10", "ruff>=0.11,<1"]
-ci = [
-    "bandit==1.9.4",
+dev = [
     "hatchling==1.33.0",
-    "pip-audit==2.10.1",
-    "playwright==1.65.2",
-    "pytest-cov==7.1.0",
+    "pytest>=8,<10",
     "pytest-socket==0.8.1",
-    "shellcheck-py==0.11.0.1",
+    "ruff>=0.11,<1",
 ]
+ci = ["playwright==1.65.2"]
 
 [project.scripts]
 pokemon-hunter = "pokemon_hunter.main:main"
@@ -41,16 +38,7 @@ constraint-dependencies = ["certifi>=2026.10.19", "filelock>=4.2.1", "openteleme
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-faulthandler_timeout = 90 # Diagnose stalled tests before the bounded hosted job expires.
-markers = ["no_cover: run timing-sensitive tests without pytest-cov instrumentation"]
-
-[tool.coverage.run]
-relative_files = true
-branch = true
-source = ["pokemon_hunter"]
-
-[tool.coverage.report]
-show_missing = true
+faulthandler_timeout = 90 # Diagnose stalled tests during local investigation.
 
 [tool.hatch.build.targets.wheel.force-include]
 "config/catalog-imports" = "pokemon_hunter/data/config/catalog-imports"

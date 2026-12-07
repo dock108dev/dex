@@ -42,7 +42,6 @@ class Quiet(WSGIRequestHandler):
         pass
 
 
-@pytest.mark.no_cover
 @pytest.mark.parametrize("scale,copies", [(33083, 5000), (66166, 10000)])
 def test_full_browser(cx, scale, copies):
     from playwright.sync_api import expect, sync_playwright

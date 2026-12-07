@@ -34,7 +34,6 @@ def candidate():
     ).hexdigest()
 
 
-@pytest.mark.no_cover
 @pytest.mark.parametrize("scale,copies", [(33083, 5000), (66166, 10000)])
 def test_real_interaction_phases_and_restart(cx, scale, copies):
     from playwright.sync_api import sync_playwright

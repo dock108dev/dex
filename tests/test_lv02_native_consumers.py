@@ -9,7 +9,13 @@ from test_hunter_lots import raw
 from test_lv02_variant_selection import family
 
 from pokemon_hunter.beta import discovery_comparison as dc
-from pokemon_hunter.beta import discovery_listing, discovery_lot_values, hunter_lot_parser, lot_guides
+from pokemon_hunter.beta import (
+    discovery_listing,
+    discovery_lot_values,
+    hunter_lot_parser,
+    hunter_lots,
+    lot_guides,
+)
 from pokemon_hunter.beta import lot_calculator as lot
 from pokemon_hunter.beta import price_snapshot_contract as rules
 from pokemon_hunter.beta import valuation_evidence as evidence
@@ -168,8 +174,6 @@ def test_only_available_printing_does_not_fill_missing_seller_traits(local, entr
 
 
 def test_native_utc_build_date_is_not_rejected_on_previous_local_calendar_day(local, entries, monkeypatch):
-    from pokemon_hunter.beta import hunter_lots
-
     actor, _ = local
     fixed = datetime(2026, 11, 5, 1, tzinfo=timezone.utc)
 
@@ -188,10 +192,12 @@ def test_native_utc_build_date_is_not_rejected_on_previous_local_calendar_day(lo
             publisher_built_at=fixed.isoformat(),
             captured_at=fixed.isoformat(),
         )
-    monkeypatch.setattr(hunter_lots, "datetime", Clock)
+    # Selection and the final publication guard must see the same instant.
+    for module in (discovery_lot_values, hunter_lots, lot):
+        monkeypatch.setattr(module, "datetime", Clock)
     monkeypatch.setattr(dc, "_reference_cells", REFERENCE_CELLS)
     monkeypatch.setattr(lot, "retained_records", lambda: records)
     source = raw()
     rows = discovery_listing.received_rows([source])
     discovery_lot_values.project(actor, [source], rows)
-    assert rows[0]["lot_value"]["native_guides"][0]["total"] == "30.00"
+    assert [guide["total"] for guide in rows[0]["lot_value"]["native_guides"]] == ["30.00"]

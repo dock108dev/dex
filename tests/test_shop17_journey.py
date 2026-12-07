@@ -431,7 +431,6 @@ def journey(page, base, goal, cx, report, width, zoom, exercise_changes):
     return dict(scope=scope, result=result, contents=preview, comparison=content)
 
 
-@pytest.mark.no_cover
 @pytest.mark.parametrize("count,copies", [(33083, 5000), (66166, 10000)])
 def test_integrated_journey(cx, count, copies):
     from playwright.sync_api import sync_playwright
