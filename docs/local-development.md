@@ -10,7 +10,12 @@ physical copies, collecting goals and Shopping.
 Use Python 3.14 or 3.15 and uv on macOS or Linux. The checkout commands below use
 3.15; an existing installation keeps its independently qualified runtime. JavaScript checks use Node.js 24
 from `.nvmrc`. Windows process handling is unsupported. Run development commands
-from the repository root:
+from the repository root.
+
+The locked Pillow security fix builds from source. On macOS, install the Xcode
+Command Line Tools and run `brew install jpeg-turbo webp freetype`. On Debian or
+Ubuntu, install `g++ libjpeg-dev zlib1g-dev libwebp-dev libfreetype-dev` with apt.
+Keep the codec libraries installed for the lifetime of the runtime. Then run
 
 ```sh
 uv sync --locked --python 3.15 --extra dev

@@ -28,6 +28,10 @@ jobs:
       with:
         version: 0.9.10
         enable-cache: false
+    - name: Install Pillow build dependencies
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y --no-install-recommends g++ libjpeg-dev zlib1g-dev libwebp-dev libfreetype-dev
     - name: Install locked development tools
       run: uv sync --locked --extra dev
     - name: Lint and format checks
@@ -39,6 +43,7 @@ jobs:
         uv run --no-sync pytest -q --disable-socket --allow-unix-socket
         tests/test_b2.py tests/test_shop04_discovery_search.py tests/test_shop05_navigation.py
         tests/test_lv02_native_consumers.py tests/test_lv06_integration.py
+        tests/test_price_snapshot_sources.py::test_prepared_decoder_preserves_literal_records_without_caching_prices
     - name: Build, install and start Dex in a fresh environment
       run: |
         smoke_dir=$(mktemp -d "$RUNNER_TEMP/dex-smoke.XXXXXX")

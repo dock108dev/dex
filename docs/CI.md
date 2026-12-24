@@ -8,8 +8,8 @@ runs on the same ref. The job has a five-minute limit.
 | Check | What it verifies |
 | --- | --- |
 | Ruff | Source lint and formatting |
-| Collection and Shopping regressions | Session and collection writes, Shopping search and return state, native lot-guide dates, and reuse of stopped results without acquisition |
-| Fresh wheel smoke | Packaged modules and catalog assets, a locked installation, ordinary local startup and public and signed-in HTTP requests against disposable SQLite state |
+| Collection and Shopping regressions | Session and collection writes, Shopping search and return state, native lot-guide dates, prepared snapshot decoding, and reuse of stopped results without acquisition |
+| Fresh wheel smoke | Packaged modules and catalog assets, JPEG/PNG/WebP support, a locked installation, ordinary local startup and public and signed-in HTTP requests against disposable SQLite state |
 
 The workflow lists the test modules directly. The same set runs for every push,
 including lockfile-only changes. Pytest blocks external connections, and installed
@@ -19,6 +19,7 @@ Dependabot provide separate repository-level checks.
 
 ## Local checks
 
+Install the [native build dependencies](local-development.md#requirements) first.
 Choose the tests for the behavior you changed. The default development tools can
 run the hosted regression set without installing a browser.
 

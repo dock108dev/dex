@@ -167,7 +167,14 @@ concurrent-write and failure-injection tests.
 ## Dependency maintenance
 
 `uv.lock` pins Python dependencies. `pyproject.toml` retains advisory floors for
-certifi, filelock and OpenTelemetry, and requires Pillow 13 or later. GitHub runs
+certifi, filelock, OpenTelemetry and sqlparse. Prepared snapshots use Python's
+standard JSON decoder. For [GHSA-rr9w-vmjp-9cg9](https://github.com/advisories/GHSA-rr9w-vmjp-9cg9),
+Dex pins the [upstream Pillow fix](https://github.com/python-pillow/Pillow/commit/f1d7ae17507a9131ee5f7599dd045a6ef4d40e08)
+by commit and archive SHA-256. When a patched PyPI release ships, replace the
+direct reference with a patched version floor, remove Hatch's direct-reference
+allowance and recheck codec support before dropping native build dependencies.
+
+GitHub runs
 CodeQL and secret scanning with push protection. Dependabot handles dependency
 alerts and security updates. [The beta smoke job](CI.md) exercises the locked
 application and package on the hosted runner.

@@ -69,10 +69,13 @@ socket.getaddrinfo = getaddrinfo
 IMPORT_PROBE = """
 import compileall, hashlib, importlib.metadata, json, sys
 from pathlib import Path
+from PIL import features
 import pokemon_hunter
 from pokemon_hunter import runtime_data
 from pokemon_hunter.beta import canonical_species, catalog_pipeline
 expected = json.loads(sys.argv[1])
+for codec in ("jpg", "zlib", "webp"):
+    assert features.check(codec), f"Installed Pillow lacks {codec} support"
 package = Path(pokemon_hunter.__file__).resolve().parent
 prefix = Path(sys.prefix).resolve()
 assert package.is_relative_to(prefix), 'Package is outside supplied installation'

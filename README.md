@@ -16,6 +16,8 @@ storage. See [local development](docs/local-development.md) for startup and
 
 - Python 3.14 or 3.15 and [uv](https://docs.astral.sh/uv/). Keep an existing
   installation on its qualified runtime; checkout development defaults to 3.15.
+- For fresh installs, set up the [Pillow build dependencies](docs/local-development.md#requirements)
+  before running `uv sync`.
 - macOS or Linux for the local application. Windows process handling is unsupported.
 - Port 8011 for the ordinary local server; reuse an already running installation.
 - Node.js 24 (see `.nvmrc`) for JavaScript checks. Playwright and other CI tools
